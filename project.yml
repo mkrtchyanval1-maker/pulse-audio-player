@@ -1,0 +1,34 @@
+name: PulseAudioPlayer
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+targets:
+  PulseAudioPlayer:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.PulseAudioPlayer
+        # Swift 5 language mode for the Swift 5.9+ toolchain.
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Info.plist
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+schemes:
+  PulseAudioPlayer:
+    build:
+      targets:
+        PulseAudioPlayer: all
+    run:
+      config: Debug
+    archive:
+      config: Release

@@ -1,0 +1,57 @@
+name: Build unsigned iOS app
+
+"on":
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test the Swift core
+        run: |
+          xcodebuild -version
+          swift --version
+          swift test
+
+      - name: Generate the Xcode project
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Build unsigned Release for device
+        run: |
+          xcodebuild -project PulseAudioPlayer.xcodeproj \
+            -scheme PulseAudioPlayer -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Package and verify the IPA
+        run: |
+          app=build/Build/Products/Release-iphoneos/PulseAudioPlayer.app
+          test -x "$app/PulseAudioPlayer"
+          plutil -lint "$app/Info.plist"
+          test "$(plutil -extract UIBackgroundModes.0 raw "$app/Info.plist")" = audio
+          test -n "$(plutil -extract NSMicrophoneUsageDescription raw "$app/Info.plist")"
+          mkdir -p Payload
+          ditto "$app" Payload/PulseAudioPlayer.app
+          zip -q -r -y PulseAudioPlayer-unsigned.ipa Payload
+          unzip -tq PulseAudioPlayer-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: PulseAudioPlayer-unsigned
+          path: PulseAudioPlayer-unsigned.ipa
+          if-no-files-found: error
